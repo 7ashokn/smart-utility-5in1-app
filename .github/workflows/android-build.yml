@@ -24,10 +24,13 @@ jobs:
           gradle-version: '8.5'
 
       - name: Build Debug APK
-        run: gradle assembleDebug
+        run: |
+          gradle assembleDebug --stacktrace
+          find app -name "*.apk" -ls
 
       - name: Upload Built APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: smart-utility-5in1-part1
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
