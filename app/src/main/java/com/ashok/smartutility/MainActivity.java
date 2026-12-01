@@ -100,22 +100,22 @@ public class MainActivity extends Activity {
         title.setPadding(0, 4, 0, 16);
         root.addView(title);
 
-        addButton("1. వడ్డీ & EMI కాలిక్యులేటర్", this::showInterest);
-        addButton("2. డైలీ ఖర్చులు & కిరాణా లిస్ట్", this::showExpenses);
-        addButton("3. డైలీ వాటర్ ట్రాకర్", this::showWater);
-        addButton("4. ఫోటో నుండి PDF మేకర్ (Part 2)", () ->
-                Toast.makeText(this, "Part 2 లో వస్తుంది", Toast.LENGTH_SHORT).show());
-        addButton("5. డైలీ తెలుగు కోట్స్ మేకర్ (Part 2)", () ->
-                Toast.makeText(this, "Part 2 లో వస్తుంది", Toast.LENGTH_SHORT).show());
+        addButton("1. Interest and EMI Calculator", this::showInterest);
+        addButton("2. Daily Expenses and Grocery List", this::showExpenses);
+        addButton("3. Daily Water Tracker", this::showWater);
+        addButton("4. Photo to PDF Maker (Part 2)", () ->
+                Toast.makeText(this, "Coming in Part 2", Toast.LENGTH_SHORT).show());
+        addButton("5. Daily Quotes Maker (Part 2)", () ->
+                Toast.makeText(this, "Coming in Part 2", Toast.LENGTH_SHORT).show());
     }
 
     private void showInterest() {
         root.removeAllViews();
-        addButton("← వెనక్కి", this::showHome);
+        addButton("<- Back", this::showHome);
 
-        EditText etP = numBox("అసలు మొత్తం (₹) ఉదా: 50000");
-        EditText etR = numBox("నెలవారీ వడ్డీ రూపాయల్లో ఉదా: 2");
-        EditText etM = numBox("నెలల సంఖ్య ఉదా: 12");
+        EditText etP = numBox("Principal amount (INR) e.g. 50000");
+        EditText etR = numBox("Monthly interest rate (Rs per 100) e.g. 2");
+        EditText etM = numBox("Number of months e.g. 12");
 
         TextView tvOut = new TextView(this);
         tvOut.setTextSize(16);
@@ -125,12 +125,138 @@ public class MainActivity extends Activity {
         root.addView(etR);
         root.addView(etM);
 
-        addButton("లెక్కించండి", () -> {
+        addButton("Calculate", () -> {
             String sP = etP.getText().toString().trim();
             String sR = etR.getText().toString().trim();
             String sM = etM.getText().toString().trim();
             if (sP.isEmpty() || sR.isEmpty() || sM.isEmpty()) {
-                Toast.makeText(this, "అన్ని వివరాలు రాయండి", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Enter all fields", Toast.LENGTH_SHORT).show();
                 return;
             }
-            double p
+            double p = Double.parseDouble(sP);
+            double r = Double.parseDouble(sR);
+            int m = Integer.parseInt(sM);
+            if (p <= 0 || m <= 0) {
+                Toast.makeText(this, "Enter values greater than 0", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            double mInt = (p / 100.0) * r;
+            double tInt = mInt * m;
+            double tPay = p + tInt;
+            double rate = r / 100.0;
+            double emi = (rate == 0) ? (p / m) : (p * rate * Math.pow(1 + rate, m)) / (Math.pow(1 + rate, m) - 1);
+
+            tvOut.setText(String.format(Locale.getDefault(),
+                    "Monthly Interest: Rs %.2f\nTotal Interest (%d mos): Rs %.2f\nTotal Payable: Rs %.2f\nMonthly EMI: Rs %.2f",
+                    mInt, m, tInt, tPay, emi));
+        });
+
+        root.addView(tvOut);
+    }
+
+    private void showExpenses() {
+        root.removeAllViews();
+        addButton("<- Back", this::showHome);
+
+        TextView tvSum = new TextView(this);
+        tvSum.setTextSize(18);
+        tvSum.setPadding(0, 8, 0, 12);
+
+        EditText etName = new EditText(this);
+        etName.setHint("Item name (e.g. Milk)");
+
+        EditText etPrice = numBox("Price (INR) e.g. 60");
+
+        LinearLayout listView = new LinearLayout(this);
+        listView.setOrientation(LinearLayout.VERTICAL);
+
+        final Runnable[] refreshFn = new Runnable[1];
+        refreshFn[0] = () -> {
+            listView.removeAllViews();
+            for (String s : items) {
+                TextView row = new TextView(this);
+                row.setText("- " + s);
+                row.setTextSize(16);
+                row.setPadding(0, 6, 0, 6);
+                listView.addView(row);
+            }
+            tvSum.setText(String.format(Locale.getDefault(), "Total Expense: Rs %.2f", totalExp));
+        };
+
+        root.addView(tvSum);
+        root.addView(etName);
+        root.addView(etPrice);
+
+        addButton("+ Add Item", () -> {
+            String n = etName.getText().toString().trim();
+            String pr = etPrice.getText().toString().trim();
+            if (n.isEmpty() || pr.isEmpty()) {
+                Toast.makeText(this, "Enter item and price", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            double val = Double.parseDouble(pr);
+            totalExp += val;
+            items.add(n + " - Rs " + String.format(Locale.getDefault(), "%.2f", val));
+            etName.setText("");
+            etPrice.setText("");
+            refreshFn[0].run();
+        });
+
+        addButton("Clear List", () -> {
+            items.clear();
+            totalExp = 0.0;
+            refreshFn[0].run();
+        });
+
+        root.addView(listView);
+        refreshFn[0].run();
+    }
+
+    private void showWater() {
+        root.removeAllViews();
+        addButton("<- Back", this::showHome);
+
+        TextView tvW = new TextView(this);
+        tvW.setTextSize(20);
+        tvW.setGravity(Gravity.CENTER);
+        tvW.setPadding(0, 24, 0, 24);
+
+        final Runnable[] updateW = new Runnable[1];
+        updateW[0] = () -> tvW.setText("Water Today:\n" + glasses + " glasses (" + (glasses * 250) + " ml)\nGoal: 8 glasses");
+
+        root.addView(tvW);
+
+        addButton("+ 1 Glass Water (250 ml)", () -> {
+            glasses++;
+            updateW[0].run();
+            if (glasses == 8) {
+                Toast.makeText(this, "Daily water goal reached!", Toast.LENGTH_LONG).show();
+            }
+        });
+
+        addButton("Reset", () -> {
+            glasses = 0;
+            updateW[0].run();
+        });
+    }
+
+    private void addButton(String text, Runnable action) {
+        Button btn = new Button(this);
+        btn.setText(text);
+        btn.setAllCaps(false);
+        btn.setTextSize(15);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, 0, 14);
+        btn.setLayoutParams(lp);
+        btn.setOnClickListener(v -> action.run());
+        root.addView(btn);
+    }
+
+    private EditText numBox(String hint) {
+        EditText et = new EditText(this);
+        et.setHint(hint);
+        et.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        return et;
+    }
+}
