@@ -28,20 +28,26 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        ScrollView scrollView = new ScrollView(this);
-        scrollView.setBackgroundColor(Color.parseColor("#F4F6F9"));
+        try {
+            ScrollView scrollView = new ScrollView(this);
+            scrollView.setBackgroundColor(Color.parseColor("#F4F6F9"));
 
-        rootContainer = new LinearLayout(this);
-        rootContainer.setOrientation(LinearLayout.VERTICAL);
-        rootContainer.setPadding(36, 36, 36, 36);
+            rootContainer = new LinearLayout(this);
+            rootContainer.setOrientation(LinearLayout.VERTICAL);
+            rootContainer.setPadding(36, 36, 36, 36);
 
-        scrollView.addView(rootContainer);
-        setContentView(scrollView);
+            scrollView.addView(rootContainer);
+            setContentView(scrollView);
 
-        showHomeScreen();
+            showHomeScreen();
+        } catch (Exception e) {
+            TextView errView = new TextView(this);
+            errView.setText("Error: " + e.getMessage());
+            errView.setPadding(32, 32, 32, 32);
+            setContentView(errView);
+        }
     }
 
-    // 1. HOME SCREEN
     private void showHomeScreen() {
         rootContainer.removeAllViews();
 
@@ -64,7 +70,6 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "Part 2 లో కోట్స్ మేకర్ జత చేద్దాం!", Toast.LENGTH_SHORT).show()));
     }
 
-    // 2. VILLAGE INTEREST & EMI CALCULATOR
     private void showInterestCalculator() {
         rootContainer.removeAllViews();
         rootContainer.addView(createBackButton());
@@ -81,38 +86,51 @@ public class MainActivity extends Activity {
         tvResult.setPadding(0, 24, 0, 24);
 
         Button btnCalc = createMenuButton("లెక్కించండి (Calculate)", "#1E88E5", v -> {
-            String sAmt = etAmount.getText().toString().trim();
-            String sRate = etRate.getText().toString().trim();
-            String sMon = etMonths.getText().toString().trim();
+            try {
+                String sAmt = etAmount.getText().toString().trim();
+                String sRate = etRate.getText().toString().trim();
+                String sMon = etMonths.getText().toString().trim();
 
-            if (sAmt.isEmpty() || sRate.isEmpty() || sMon.isEmpty()) {
-                Toast.makeText(this, "దయచేసి అన్ని వివరాలు నమోదు చేయండి", Toast.LENGTH_SHORT).show();
-                return;
+                if (sAmt.isEmpty() || sRate.isEmpty() || sMon.isEmpty()) {
+                    Toast.makeText(this, "దయచేసి అన్ని వివరాలు నమోదు చేయండి", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                double principal = Double.parseDouble(sAmt);
+                double rupeeRate = Double.parseDouble(sRate);
+                int months = Integer.parseInt(sMon);
+
+                if (principal <= 0 || months <= 0) {
+                    Toast.makeText(this, "అసలు మరియు నెలలు 0 కంటే ఎక్కువ ఉండాలి", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                double monthlyInterest = (principal / 100.0) * rupeeRate;
+                double totalInterest = monthlyInterest * months;
+                double totalPayable = principal + totalInterest;
+
+                double r = rupeeRate / 100.0;
+                double emi;
+                if (r == 0) {
+                    emi = principal / months;
+                } else {
+                    double factor = Math.pow(1 + r, months);
+                    emi = (principal * r * factor) / (factor - 1);
+                }
+
+                String res = String.format(Locale.getDefault(),
+                        "--- గ్రామీణ వడ్డీ వివరాలు ---\n" +
+                        "నెలవారీ వడ్డీ: ₹ %.2f\n" +
+                        "మొత్తం వడ్డీ (%d నెలలకు): ₹ %.2f\n" +
+                        "చెల్లించాల్సిన మొత్తం: ₹ %.2f\n\n" +
+                        "--- సమాన నెలవారీ వాయిదా (EMI) ---\n" +
+                        "నెలవారీ EMI: ₹ %.2f",
+                        monthlyInterest, months, totalInterest, totalPayable, emi);
+
+                tvResult.setText(res);
+            } catch (Exception ex) {
+                Toast.makeText(this, "సరైన సంఖ్యలు నమోదు చేయండి", Toast.LENGTH_SHORT).show();
             }
-
-            double principal = Double.parseDouble(sAmt);
-            double rupeeRate = Double.parseDouble(sRate);
-            int months = Integer.parseInt(sMon);
-
-            // గ్రామీణ రూపాయి వడ్డీ (₹1 వడ్డీ = నెలకు 1%)
-            double monthlyInterest = (principal / 100.0) * rupeeRate;
-            double totalInterest = monthlyInterest * months;
-            double totalPayable = principal + totalInterest;
-
-            // బ్యాంక్ EMI ఫార్ములా (వార్షిక వడ్డీ = rupeeRate * 12)
-            double r = (rupeeRate) / 100.0;
-            double emi = (principal * r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1);
-
-            String res = String.format(Locale.getDefault(),
-                    "--- గ్రామీణ వడ్డీ వివరాలు ---\n" +
-                    "నెలవారీ వడ్డీ: ₹ %.2f\n" +
-                    "మొత్తం వడ్డీ (%d నెలలకు): ₹ %.2f\n" +
-                    "చెల్లించాల్సిన మొత్తం: ₹ %.2f\n\n" +
-                    "--- సమాన నెలవారీ వాయిదా (EMI) ---\n" +
-                    "నెలవారీ EMI: ₹ %.2f",
-                    monthlyInterest, months, totalInterest, totalPayable, emi);
-
-            tvResult.setText(res);
         });
 
         rootContainer.addView(etAmount);
@@ -122,7 +140,6 @@ public class MainActivity extends Activity {
         rootContainer.addView(tvResult);
     }
 
-    // 3. DAILY EXPENSE & SHOPPING LIST
     private void showExpenseTracker() {
         rootContainer.removeAllViews();
         rootContainer.addView(createBackButton());
@@ -145,7 +162,8 @@ public class MainActivity extends Activity {
         LinearLayout listContainer = new LinearLayout(this);
         listContainer.setOrientation(LinearLayout.VERTICAL);
 
-        Runnable refreshList = () -> {
+        final Runnable[] refreshHolder = new Runnable[1];
+        refreshHolder[0] = () -> {
             listContainer.removeAllViews();
             for (String entry : expenseItems) {
                 TextView row = new TextView(this);
@@ -163,24 +181,28 @@ public class MainActivity extends Activity {
         };
 
         Button btnAdd = createMenuButton("+ లిస్ట్‌కు జత చేయండి (Add)", "#43A047", v -> {
-            String item = etItem.getText().toString().trim();
-            String costStr = etCost.getText().toString().trim();
-            if (item.isEmpty() || costStr.isEmpty()) {
-                Toast.makeText(this, "వస్తువు పేరు మరియు ధర రాయండి", Toast.LENGTH_SHORT).show();
-                return;
+            try {
+                String item = etItem.getText().toString().trim();
+                String costStr = etCost.getText().toString().trim();
+                if (item.isEmpty() || costStr.isEmpty()) {
+                    Toast.makeText(this, "వస్తువు పేరు మరియు ధర రాయండి", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                double cost = Double.parseDouble(costStr);
+                totalExpense += cost;
+                expenseItems.add(item + " — ₹" + String.format(Locale.getDefault(), "%.2f", cost));
+                etItem.setText("");
+                etCost.setText("");
+                refreshHolder[0].run();
+            } catch (Exception ex) {
+                Toast.makeText(this, "సరైన ధర నమోదు చేయండి", Toast.LENGTH_SHORT).show();
             }
-            double cost = Double.parseDouble(costStr);
-            totalExpense += cost;
-            expenseItems.add(item + " — ₹" + String.format(Locale.getDefault(), "%.2f", cost));
-            etItem.setText("");
-            etCost.setText("");
-            refreshList.run();
         });
 
         Button btnClear = createMenuButton("లిస్ట్ క్లియర్ చేయండి", "#E53935", v -> {
             expenseItems.clear();
             totalExpense = 0.0;
-            refreshList.run();
+            refreshHolder[0].run();
         });
 
         rootContainer.addView(tvTotal);
@@ -189,10 +211,9 @@ public class MainActivity extends Activity {
         rootContainer.addView(btnAdd);
         rootContainer.addView(btnClear);
         rootContainer.addView(listContainer);
-        refreshList.run();
+        refreshHolder[0].run();
     }
 
-    // 4. DAILY WATER TRACKER
     private void showWaterTracker() {
         rootContainer.removeAllViews();
         rootContainer.addView(createBackButton());
@@ -204,15 +225,16 @@ public class MainActivity extends Activity {
         tvStatus.setGravity(Gravity.CENTER);
         tvStatus.setPadding(0, 40, 0, 40);
 
-        Runnable updateWaterUI = () -> {
+        final Runnable[] updateWaterHolder = new Runnable[1];
+        updateWaterHolder[0] = () -> {
             int ml = waterGlasses * 250;
             tvStatus.setText("ఈరోజు తాగిన నీళ్లు:\n" + waterGlasses + " గ్లాసులు (" + ml + " ml)\n\nరోజువారీ లక్ష్యం: 8 గ్లాసులు (2000 ml)");
         };
-        updateWaterUI.run();
+        updateWaterHolder[0].run();
 
         Button btnDrink = createMenuButton("+ 1 గ్లాసు నీళ్లు తాగాను (250 ml)", "#00ACC1", v -> {
             waterGlasses++;
-            updateWaterUI.run();
+            updateWaterHolder[0].run();
             if (waterGlasses == 8) {
                 Toast.makeText(this, "అభినందనలు! ఈరోజు నీటి లక్ష్యం పూర్తయింది!", Toast.LENGTH_LONG).show();
             }
@@ -220,7 +242,7 @@ public class MainActivity extends Activity {
 
         Button btnReset = createMenuButton("రీసెట్ చేయండి (Reset)", "#757575", v -> {
             waterGlasses = 0;
-            updateWaterUI.run();
+            updateWaterHolder[0].run();
         });
 
         rootContainer.addView(tvStatus);
@@ -228,7 +250,6 @@ public class MainActivity extends Activity {
         rootContainer.addView(btnReset);
     }
 
-    // UI Helper Methods
     private TextView createTitle(String text) {
         TextView tv = new TextView(this);
         tv.setText(text);
