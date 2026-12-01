@@ -3,7 +3,10 @@
 
     <application
         android:label="Smart Utility 5-in-1"
+        android:icon="@drawable/ic_launcher"
+        android:roundIcon="@drawable/ic_launcher"
         android:theme="@android:style/Theme.Material.Light.DarkActionBar">
+
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -12,6 +15,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-    </application>
 
+    </application>
 </manifest>
